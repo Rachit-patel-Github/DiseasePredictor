@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Start Page - Disease Diagnostic System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            text-align: center;
+            padding: 40px;
+        }
+        h1 {
+            color: #007BFF;
+        }
+        p {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+        .btn {
+            padding: 10px 20px;
+            background-color: #007BFF;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 5px;
+            border: none;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        .selected-btn {
+            background-color: #28a745; /* Green when selected */
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        footer {
+            margin-top: 40px;
+            font-size: 0.9em;
+            color: #555;
+        }
+        /* Modal styling */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            padding: 20px;
+            z-index: 1000;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 700px;
+        }
+        .modal h2 {
+            margin: 0 0 10px;
+        }
+        .modal p {
+            margin: 10px 0;
+        }
+        .modal button {
+            margin-top: 10px;
+            padding: 10px 20px;
+            background: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .modal button:hover {
+            background: #0056b3;
+        }
+        /* Overlay */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 500;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Welcome to the Disease Diagnostic System</h1>
+    <p>Select your symptoms from the buttons below to get a diagnosis.</p>
+
+    <!-- Symptom Categories Organized into Tables -->
+    <table>
+        <thead>
+            <tr><th colspan="3">Common Symptoms</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><button class="btn" onclick="toggleSymptom('fever')">Fever</button></td>
+                <td><button class="btn" onclick="toggleSymptom('cough')">Cough</button></td>
+                <td><button class="btn" onclick="toggleSymptom('headache')">Headache</button></td>
+            </tr>
+            <tr>
+                <td><button class="btn" onclick="toggleSymptom('fatigue')">Fatigue</button></td>
+                <td><button class="btn" onclick="toggleSymptom('nausea')">Nausea</button></td>
+                <td><button class="btn" onclick="toggleSymptom('chills')">Chills</button></td>
+            </tr>
+            <tr>
+                <td><button class="btn" onclick="toggleSymptom('runny_nose')">Runny Nose</button></td>
+                <td><button class="btn" onclick="toggleSymptom('shortness_breath')">Shortness of Breath</button></td>
+                <td><button class="btn" onclick="toggleSymptom('sore_throat')">Sore Throat</button></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table>
+        <thead>
+            <tr><th colspan="3">Pain Symptoms</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><button class="btn" onclick="toggleSymptom('joint_pain')">Joint Pain</button></td>
+                <td><button class="btn" onclick="toggleSymptom('back_pain')">Back Pain</button></td>
+                <td><button class="btn" onclick="toggleSymptom('neck_pain')">Neck Pain</button></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table>
+        <thead>
+            <tr><th colspan="3">Internal Symptoms</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><button class="btn" onclick="toggleSymptom('diarrhea')">Diarrhea</button></td>
+                <td><button class="btn" onclick="toggleSymptom('vomiting')">Vomiting</button></td>
+                <td><button class="btn" onclick="toggleSymptom('dizziness')">Dizziness</button></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <br><br>
+
+    <!-- Buttons -->
+    <button class="btn" onclick="showDiagnosis()">Get Diagnosis</button>
+    <!-- Find Doctor Button -->
+    <a href="{% url 'doctors' %}" class="btn">Find a Doctor</a>
+
+    <!-- Modal for displaying the diagnosis -->
+    <div id="diagnosisModal" class="modal">
+        <h2>Diagnosis</h2>
+        <div id="diagnosisMessage"></div>
+        <button onclick="closeModal()">Close</button>
+    </div>
+
+    <!-- Overlay for the modal -->
+    <div class="overlay" id="overlay" onclick="closeModal()"></div>
+
+    <footer>
+        <p>Contact us: support@diagnostic.ai | Phone: +1-800-123-4567</p>
+        <p>© 2024 Disease Diagnostic System. All rights reserved.</p>
+    </footer>
+
+    <script>
+        var selectedSymptoms = [];
+
+        const diseaseMapping = {
+            "fever": ["Flu", "COVID-19"],
+            "cough": ["Cold", "Flu", "COVID-19"],
+            "headache": ["Migraine", "Stress", "Viral Infection"],
+            "fatigue": ["Chronic Fatigue Syndrome", "Anemia"],
+            "nausea": ["Stomach Virus", "Food Poisoning"],
+            "chills": ["Flu", "Malaria"],
+            "runny_nose": ["Cold", "Allergies"],
+            "shortness_breath": ["Asthma", "Pneumonia"],
+            "sore_throat": ["Strep Throat", "Cold"],
+            "joint_pain": ["Arthritis", "Flu"],
+            "diarrhea": ["Food Poisoning", "Infection"],
+            "vomiting": ["Stomach Virus", "Food Poisoning"],
+            "dizziness": ["Dehydration", "Migraine"]
+        };
+
+        // Toggle symptom selection
+        function toggleSymptom(symptom) {
+            var button = event.target;
+            if (selectedSymptoms.includes(symptom)) {
+                selectedSymptoms = selectedSymptoms.filter(item => item !== symptom);
+                button.classList.remove('selected-btn');
+            } else {
+                selectedSymptoms.push(symptom);
+                button.classList.add('selected-btn');
+            }
+        }
+
+        // Show diagnosis
+        function showDiagnosis() {
+            if (selectedSymptoms.length === 0) {
+                alert('Please select at least one symptom.');
+                return;
+            }
+
+            let diseases = new Set();
+            selectedSymptoms.forEach(symptom => {
+                if (diseaseMapping[symptom]) {
+                    diseaseMapping[symptom].forEach(disease => diseases.add(disease));
+                }
+            });
+
+            let diagnosisMessage = Array.from(diseases).length
+                ? "Possible Diseases: " + Array.from(diseases).join(", ")
+                : "No matching diseases found. Please consult a doctor.";
+
+            // Display diagnosis in modal
+            document.getElementById('diagnosisMessage').innerText = diagnosisMessage;
+            document.getElementById('diagnosisModal').style.display = 'block';
+            document.getElementById('overlay').style.display = 'block';
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('diagnosisModal').style.display = 'none';
+            document.getElementById('overlay').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
+
